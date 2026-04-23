@@ -3,22 +3,21 @@ const cors = require('cors');
 const { Pool } = require('pg');
 
 const app = express();
-// Render asignará un puerto automáticamente, si no usa el 3000
+// Render usa un puerto dinámico, por eso usamos process.env.PORT
 const port = process.env.PORT || 3000;
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// --- CONFIGURACIÓN DE LA BASE DE DATOS PARA RENDER ---
+// Configuración para la base de datos en la nube
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: {
-        rejectUnauthorized: false // Requerido para conectar con bases de datos seguras en Render
+        rejectUnauthorized: false // Obligatorio para conectar con Render
     }
 });
 
-// --- AUTO-REPARACIÓN: CREAR TABLA SI NO EXISTE ---
+// Auto-creación de tabla al iniciar
 pool.query(`
     CREATE TABLE IF NOT EXISTS corredores (
         id SERIAL PRIMARY KEY,
@@ -28,14 +27,12 @@ pool.query(`
         asistencia INT DEFAULT 0
     );
 `).then(() => {
-    console.log("✅ Base de datos conectada y tabla verificada.");
+    console.log("✅ Base de datos lista en la nube.");
 }).catch(err => {
-    console.error("❌ Error de conexión:", err.message);
+    console.error("❌ Error de DB:", err.message);
 });
 
-// --- RUTAS DEL API ---
-
-// GET: Leer todos
+// RUTAS
 app.get('/corredores', async (req, res) => {
     try {
         const result = await pool.query('SELECT * FROM corredores ORDER BY id ASC');
@@ -45,7 +42,6 @@ app.get('/corredores', async (req, res) => {
     }
 });
 
-// POST: Crear nuevo
 app.post('/corredores', async (req, res) => {
     try {
         const { nombre, apodo, nivel, asistencia } = req.body;
@@ -59,7 +55,6 @@ app.post('/corredores', async (req, res) => {
     }
 });
 
-// PUT: Actualizar
 app.put('/corredores/:id', async (req, res) => {
     try {
         const { id } = req.params;
@@ -68,23 +63,22 @@ app.put('/corredores/:id', async (req, res) => {
             'UPDATE corredores SET nombre = $1, apodo = $2, nivel = $3, asistencia = $4 WHERE id = $5',
             [nombre, apodo, nivel, asistencia, id]
         );
-        res.json({ mensaje: "Corredor actualizado" });
+        res.json("Actualizado");
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// DELETE: Eliminar
 app.delete('/corredores/:id', async (req, res) => {
     try {
         const { id } = req.params;
         await pool.query('DELETE FROM corredores WHERE id = $1', [id]);
-        res.json({ mensaje: "Corredor eliminado" });
+        res.json("Eliminado");
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
 app.listen(port, () => {
-    console.log(`🚀 Servidor corriendo en puerto ${port}`);
+    console.log(`🚀 Servidor en línea en puerto ${port}`);
 });
